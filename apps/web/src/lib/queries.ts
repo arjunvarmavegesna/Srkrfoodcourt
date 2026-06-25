@@ -6,6 +6,7 @@ import type {
   Category,
   CreateOrderInput,
   Order,
+  OrderStatus,
   Product,
   ProductQuery,
   RazorpayOrder,
@@ -91,6 +92,28 @@ export function useOrder(orderId: string, options?: { refetchInterval?: number }
 
 export function useMyOrders() {
   return useQuery({ queryKey: ['orders'], queryFn: () => api<Order[]>('/orders') });
+}
+
+// ---------- kitchen (staff) ----------
+export function useKitchenQueue() {
+  return useQuery({
+    queryKey: ['kitchen', 'active'],
+    queryFn: () => api<Order[]>('/orders/kitchen/active'),
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useAdvanceStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orderId, status }: { orderId: string; status: OrderStatus }) =>
+      api<Order>(`/orders/${orderId}/status`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['kitchen'] });
+      qc.invalidateQueries({ queryKey: ['orders'] });
+    },
+  });
 }
 
 // ---------- payments ----------

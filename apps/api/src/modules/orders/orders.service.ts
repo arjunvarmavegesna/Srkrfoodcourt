@@ -80,6 +80,19 @@ export class OrdersService {
     return serializeOrder(order);
   }
 
+  /** Live kitchen queue — paid orders still in an active state, oldest first (FIFO). */
+  async kitchenQueue() {
+    const orders = await this.prisma.order.findMany({
+      where: {
+        status: { in: ['RECEIVED', 'ACCEPTED', 'PREPARING', 'READY'] },
+        payment: { is: { status: 'PAID' } },
+      },
+      orderBy: { createdAt: 'asc' },
+      include: { items: true, payment: true },
+    });
+    return orders.map(serializeOrder);
+  }
+
   async listForUser(userId: string) {
     const orders = await this.prisma.order.findMany({
       where: { userId },

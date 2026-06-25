@@ -27,6 +27,13 @@ export class OrdersController {
     return this.orders.listForUser(user.sub);
   }
 
+  @Get('kitchen/active')
+  @Roles('KITCHEN_STAFF', 'CASHIER', 'ADMIN', 'SUPER_ADMIN')
+  @ApiOperation({ summary: 'Live kitchen queue — active paid orders (staff only)' })
+  kitchenQueue() {
+    return this.orders.kitchenQueue();
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get one of my orders' })
   getOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {

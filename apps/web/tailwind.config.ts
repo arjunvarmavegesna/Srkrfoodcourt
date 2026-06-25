@@ -67,11 +67,16 @@ const config: Config = {
           '0%,100%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-6px)' },
         },
+        'pulse-slow': {
+          '0%,100%': { boxShadow: '0 0 0 0 rgb(239 68 68 / 0.45)' },
+          '50%': { boxShadow: '0 0 0 6px rgb(239 68 68 / 0)' },
+        },
       },
       animation: {
         'fade-up': 'fade-up 0.4s ease-out both',
         shimmer: 'shimmer 1.6s infinite',
         float: 'float 4s ease-in-out infinite',
+        'pulse-slow': 'pulse-slow 1.8s ease-in-out infinite',
       },
     },
   },
