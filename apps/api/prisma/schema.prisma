@@ -1,0 +1,260 @@
+// SRKR Food Court — database schema
+// Money is stored as integer paise everywhere. Images store only URLs (Cloudflare R2).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ──────────────── Enums (mirror packages/shared/constants.ts) ────────────────
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  KITCHEN_STAFF
+  CASHIER
+  CUSTOMER
+}
+
+enum FoodType {
+  VEG
+  NON_VEG
+  EGG
+}
+
+enum OrderStatus {
+  RECEIVED
+  ACCEPTED
+  PREPARING
+  READY
+  COLLECTED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  NETBANKING
+  WALLET
+}
+
+enum CouponType {
+  PERCENT
+  FLAT
+}
+
+// ──────────────── Models ────────────────
+
+model User {
+  id            String   @id @default(cuid())
+  phone         String   @unique
+  name          String?
+  role          Role     @default(CUSTOMER)
+  loyaltyPoints Int      @default(0)
+  isBlocked     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orders        Order[]
+  refreshTokens RefreshToken[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // SHA-256 hash of the token — never store the raw token
+  tokenHash   String    @unique
+  userAgent   String?
+  ip          String?
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  // points to the token that replaced this one (rotation chain)
+  replacedById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  emoji     String?
+  imageUrl  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products  Product[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String   @unique
+  description    String?
+  ingredients    String[] @default([])
+  imageUrl       String?
+  price          Int // paise
+  foodType       FoodType @default(VEG)
+  prepTimeMins   Int      @default(10)
+  rating         Float    @default(4.5)
+  ratingCount    Int      @default(0)
+  isAvailable    Boolean  @default(true)
+  isPopular      Boolean  @default(false)
+  isTrending     Boolean  @default(false)
+  isSpecialToday Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  orderItems OrderItem[]
+
+  @@index([categoryId])
+  @@index([isAvailable, isPopular])
+  @@index([isTrending])
+  @@map("products")
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  orderNumber   String        @unique
+  tokenNumber   Int
+  status        OrderStatus   @default(RECEIVED)
+  customerName  String
+
+  subtotal      Int // paise
+  gst           Int
+  discount      Int           @default(0)
+  total         Int
+  estimatedMins Int           @default(15)
+
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+
+  couponId      String?
+  coupon        Coupon?       @relation(fields: [couponId], references: [id])
+
+  items         OrderItem[]
+  payment       Payment?
+
+  acceptedAt    DateTime?
+  preparingAt   DateTime?
+  readyAt       DateTime?
+  collectedAt   DateTime?
+  cancelledAt   DateTime?
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  // snapshot fields (so historical orders are stable if product changes)
+  name      String
+  imageUrl  String?
+  unitPrice Int // paise
+  quantity  Int
+  note      String?
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String        @unique
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount            Int // paise
+  currency          String        @default("INR")
+  status            PaymentStatus @default(PENDING)
+  method            PaymentMethod?
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?
+  razorpaySignature String?
+  failureReason     String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@map("payments")
+}
+
+model Coupon {
+  id          String     @id @default(cuid())
+  code        String     @unique
+  type        CouponType
+  value       Int // PERCENT => 0-100 ; FLAT => paise
+  maxDiscount Int? // cap for PERCENT, paise
+  minOrder    Int        @default(0) // paise
+  usageLimit  Int?
+  usedCount   Int        @default(0)
+  isActive    Boolean    @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime   @default(now())
+
+  orders      Order[]
+
+  @@map("coupons")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  type      String   @default("ORDER")
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}

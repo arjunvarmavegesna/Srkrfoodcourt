@@ -1,0 +1,26 @@
+{
+  "name": "srkr-food-court",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QR-based food ordering platform for SRKR Food Court — by ThinkAiSolutions",
+  "packageManager": "pnpm@11.2.2",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
+    "db:generate": "pnpm --filter @srkr/api db:generate",
+    "db:migrate": "pnpm --filter @srkr/api db:migrate",
+    "db:seed": "pnpm --filter @srkr/api db:seed",
+    "db:studio": "pnpm --filter @srkr/api db:studio"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.5.0",
+    "typescript": "^5.7.3"
+  }
+}

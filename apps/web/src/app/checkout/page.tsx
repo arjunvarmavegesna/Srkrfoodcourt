@@ -1,0 +1,170 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { ArrowLeft, Loader2, Lock, Tag } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { formatINR, GST_RATE } from '@srkr/shared';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ApiError } from '@/lib/api';
+import { isMockPayments } from '@/lib/config';
+import { openRazorpay } from '@/lib/razorpay';
+import { useCreateOrder, useCreatePayment, useVerifyPayment } from '@/lib/queries';
+import { useRequireAuth } from '@/hooks/use-require-auth';
+import { useAuthStore } from '@/store/auth';
+import { useCartStore } from '@/store/cart';
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { ready, authed } = useRequireAuth();
+  const user = useAuthStore((s) => s.user);
+  const lines = useCartStore((s) => s.lines);
+  const clearCart = useCartStore((s) => s.clear);
+
+  const [name, setName] = useState(user?.name ?? '');
+  const [coupon, setCoupon] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  const createOrder = useCreateOrder();
+  const createPayment = useCreatePayment();
+  const verifyPayment = useVerifyPayment();
+
+  const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.quantity, 0);
+  const gst = Math.round(subtotal * GST_RATE);
+  const total = subtotal + gst;
+
+  if (!ready || !authed) return null;
+  if (lines.length === 0) {
+    router.replace('/');
+    return null;
+  }
+
+  const pay = async () => {
+    if (name.trim().length < 2) return toast.error('Please enter your name');
+    setProcessing(true);
+    try {
+      // 1. create the app order
+      const order = await createOrder.mutateAsync({
+        customerName: name.trim(),
+        items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, note: l.note })),
+        couponCode: coupon.trim() || undefined,
+      });
+
+      // 2. create the razorpay order
+      const rzpOrder = await createPayment.mutateAsync(order.id);
+
+      // 3. collect payment
+      if (isMockPayments) {
+        await verifyPayment.mutateAsync({
+          orderId: order.id,
+          razorpayOrderId: rzpOrder.razorpayOrderId,
+          razorpayPaymentId: `pay_mock_${order.orderNumber}`,
+          razorpaySignature: 'mock',
+        });
+      } else {
+        const res = await openRazorpay(rzpOrder, {
+          name: name.trim(),
+          contact: user?.phone ?? '',
+        });
+        await verifyPayment.mutateAsync({
+          orderId: order.id,
+          razorpayOrderId: res.razorpay_order_id,
+          razorpayPaymentId: res.razorpay_payment_id,
+          razorpaySignature: res.razorpay_signature,
+        });
+      }
+
+      clearCart();
+      router.replace(`/order/${order.id}?new=1`);
+    } catch (e) {
+      const msg = e instanceof ApiError || e instanceof Error ? e.message : 'Payment failed';
+      if (msg !== 'Payment cancelled') toast.error(msg);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  return (
+    <div className="min-h-dvh pb-40">
+      <header className="sticky top-0 z-40 glass border-b border-border/60">
+        <div className="container flex h-16 items-center gap-3">
+          <button onClick={() => router.back()} className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card" aria-label="Back">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="font-display text-lg font-extrabold">Checkout</h1>
+        </div>
+      </header>
+
+      <motion.main
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="container space-y-4 py-4"
+      >
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-card">
+          <h2 className="mb-3 text-sm font-bold">Your details</h2>
+          <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">Name</label>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+          <label className="mb-1.5 mt-3 block text-xs font-semibold text-muted-foreground">Phone</label>
+          <Input value={`+91 ${user?.phone ?? ''}`} disabled />
+        </section>
+
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-card">
+          <h2 className="mb-3 text-sm font-bold">Apply coupon</h2>
+          <div className="relative">
+            <Tag className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value.toUpperCase())}
+              placeholder="SRKR20 / FLAT30"
+              className="pl-9 uppercase"
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">Final discount is applied securely at payment.</p>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-card">
+          <h2 className="mb-3 text-sm font-bold">Order summary</h2>
+          <div className="space-y-1.5">
+            {lines.map((l) => (
+              <div key={l.product.id} className="flex justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {l.quantity} × {l.product.name}
+                </span>
+                <span>{formatINR(l.product.price * l.quantity)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="my-3 border-t border-dashed border-border" />
+          <div className="flex justify-between py-0.5 text-sm text-muted-foreground">
+            <span>Subtotal</span><span>{formatINR(subtotal)}</span>
+          </div>
+          <div className="flex justify-between py-0.5 text-sm text-muted-foreground">
+            <span>GST ({Math.round(GST_RATE * 100)}%)</span><span>{formatINR(gst)}</span>
+          </div>
+          <div className="mt-1 flex justify-between text-base font-bold">
+            <span>To pay</span><span>{formatINR(total)}</span>
+          </div>
+        </section>
+      </motion.main>
+
+      <div className="fixed inset-x-0 bottom-0 z-50 glass border-t border-border px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="container">
+          <Button onClick={pay} disabled={processing} className="h-13 w-full" size="lg">
+            {processing ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <><Lock className="h-4 w-4" /> Pay {formatINR(total)}</>
+            )}
+          </Button>
+          {isMockPayments && (
+            <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+              Dev mode — payment is simulated (no Razorpay key set).
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
