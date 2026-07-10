@@ -55,7 +55,7 @@ export function KitchenOrderCard({ order, onAdvance, pending }: Props) {
           <span
             className={cn(
               'grid h-12 w-12 shrink-0 place-items-center rounded-xl font-display text-2xl font-extrabold',
-              ready ? 'bg-emerald-500 text-zinc-950' : 'brand-gradient text-white',
+              ready ? 'bg-emerald-500 text-zinc-950' : 'bg-primary text-primary-foreground',
             )}
           >
             {order.tokenNumber}
@@ -105,7 +105,7 @@ export function KitchenOrderCard({ order, onAdvance, pending }: Props) {
               'flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold transition active:scale-[0.98] disabled:opacity-50',
               ready
                 ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
-                : 'brand-gradient text-white hover:brightness-110',
+                : 'bg-primary text-primary-foreground hover:bg-primary/92',
             )}
           >
             <action.icon className="h-5 w-5" />

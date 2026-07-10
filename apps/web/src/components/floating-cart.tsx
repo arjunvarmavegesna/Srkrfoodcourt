@@ -2,45 +2,52 @@
 
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ShoppingBag, ArrowRight } from 'lucide-react';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { formatINR } from '@srkr/shared';
 import { useCartStore } from '@/store/cart';
 
-/** Sticky bottom cart bar — appears whenever the cart has items. */
+/**
+ * Minimal sticky cart bar. Floats just above the bottom tab bar on the
+ * primary destinations (it is hidden on flows that have their own action bar).
+ */
 export function FloatingCart() {
   const count = useCartStore((s) => s.lines.reduce((n, l) => n + l.quantity, 0));
   const subtotal = useCartStore((s) => s.lines.reduce((sum, l) => sum + l.product.price * l.quantity, 0));
   const pathname = usePathname();
 
-  const hideOn = ['/cart', '/checkout', '/login'];
+  const hideOn = ['/cart', '/checkout', '/login', '/product', '/order'];
   const hidden = count === 0 || hideOn.some((p) => pathname.startsWith(p));
+
+  // sits above the 4rem-tall bottom nav
+  const bottom = 'calc(4.75rem + env(safe-area-inset-bottom))';
 
   return (
     <AnimatePresence>
       {!hidden && (
         <motion.div
-          initial={{ y: 80, opacity: 0 }}
+          initial={{ y: 90, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 80, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-          className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          exit={{ y: 90, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+          className="fixed inset-x-0 z-40 px-5"
+          style={{ bottom }}
         >
           <Link
             href="/cart"
-            className="container flex h-14 items-center justify-between rounded-2xl brand-gradient px-4 text-primary-foreground shadow-glow"
+            className="mx-auto flex h-14 max-w-md items-center justify-between rounded-2xl bg-primary px-4 text-primary-foreground shadow-pop transition active:scale-[0.99]"
           >
-            <span className="flex items-center gap-2.5 font-semibold">
-              <span className="relative">
-                <ShoppingBag className="h-5 w-5" />
-                <span className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[10px] font-bold text-primary">
+            <span className="flex items-center gap-3 font-bold">
+              <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-white/15">
+                <ShoppingBag className="h-[1.15rem] w-[1.15rem]" />
+                <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-extrabold text-accent-foreground tnum">
                   {count}
                 </span>
               </span>
-              {formatINR(subtotal)}
+              <span className="tnum">{formatINR(subtotal)}</span>
             </span>
-            <span className="flex items-center gap-1 text-sm font-bold">
-              View Cart <ArrowRight className="h-4 w-4" />
+            <span className="flex items-center gap-1.5 text-sm font-bold">
+              View cart <ArrowRight className="h-4 w-4" />
             </span>
           </Link>
         </motion.div>

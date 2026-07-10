@@ -1,39 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { MapPin, User } from 'lucide-react';
-import { useAuthStore } from '@/store/auth';
+import { Bell, MapPin } from 'lucide-react';
 
+/** Slim brand bar. Primary navigation lives in the bottom tab bar. */
 export function Navbar() {
-  const user = useAuthStore((s) => s.user);
-
   return (
-    <header className="sticky top-0 z-40 glass border-b border-border/60">
-      <div className="container flex h-16 items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 glass">
+      <div className="container flex h-14 items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5">
-          <motion.div
-            initial={{ rotate: -8, scale: 0.9 }}
-            animate={{ rotate: 0, scale: 1 }}
-            className="grid h-10 w-10 place-items-center rounded-2xl brand-gradient text-xl shadow-glow"
-          >
-            🍔
-          </motion.div>
-          <div className="leading-tight">
-            <p className="font-display text-base font-extrabold">SRKR Food Court</p>
-            <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-lg shadow-btn">🍔</span>
+          <div className="leading-none">
+            <p className="font-display text-[15px] font-extrabold tracking-tight">SRKR Food Court</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
               <MapPin className="h-3 w-3" /> Campus Pickup Counter
             </p>
           </div>
         </Link>
 
-        <Link
-          href={user ? '/orders' : '/login'}
-          className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card shadow-sm transition active:scale-90"
-          aria-label="Account"
+        <button
+          className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-foreground shadow-xs transition active:scale-90"
+          aria-label="Notifications"
         >
-          <User className="h-5 w-5" />
-        </Link>
+          <Bell className="h-[1.1rem] w-[1.1rem]" />
+        </button>
       </div>
     </header>
   );

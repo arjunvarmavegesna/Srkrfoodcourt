@@ -1,41 +1,42 @@
 'use client';
 
-import { ArrowLeft, ChevronRight, LogOut } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { formatINR, ORDER_STATUS_LABEL } from '@srkr/shared';
+import { formatINR, ORDER_STATUS_LABEL, type OrderStatus } from '@srkr/shared';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BottomNav } from '@/components/bottom-nav';
 import { useMyOrders } from '@/lib/queries';
 import { useRequireAuth } from '@/hooks/use-require-auth';
 import { useAuthStore } from '@/store/auth';
+import { cn } from '@/lib/utils';
+
+const STATUS_STYLE: Record<OrderStatus, string> = {
+  RECEIVED: 'bg-secondary text-secondary-foreground',
+  ACCEPTED: 'bg-primary/10 text-primary',
+  PREPARING: 'bg-primary/10 text-primary',
+  READY: 'bg-success/12 text-success',
+  COLLECTED: 'bg-secondary text-muted-foreground',
+  CANCELLED: 'bg-danger/12 text-danger',
+};
 
 export default function OrdersPage() {
-  const router = useRouter();
   const { ready, authed } = useRequireAuth();
   const user = useAuthStore((s) => s.user);
-  const clear = useAuthStore((s) => s.clear);
   const { data: orders, isLoading } = useMyOrders();
 
   if (!ready || !authed) return null;
 
+  const active = orders?.filter((o) => !['COLLECTED', 'CANCELLED'].includes(o.status)) ?? [];
+
   return (
-    <div className="min-h-dvh pb-10">
-      <header className="sticky top-0 z-40 glass border-b border-border/60">
-        <div className="container flex h-16 items-center gap-3">
-          <button onClick={() => router.push('/')} className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card" aria-label="Back">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div className="flex-1">
-            <h1 className="font-display text-lg font-extrabold">My Orders</h1>
+    <div className="min-h-dvh pb-24">
+      <header className="sticky top-0 z-30 glass">
+        <div className="container flex h-14 items-center">
+          <div>
+            <h1 className="font-display text-lg font-extrabold tracking-tight">My orders</h1>
             <p className="text-xs text-muted-foreground">+91 {user?.phone}</p>
           </div>
-          <button
-            onClick={() => { clear(); router.replace('/'); }}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-nonveg"
-          >
-            <LogOut className="h-4 w-4" /> Logout
-          </button>
         </div>
       </header>
 
@@ -43,35 +44,60 @@ export default function OrdersPage() {
         {isLoading ? (
           Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)
         ) : orders && orders.length > 0 ? (
-          orders.map((o) => (
-            <Link
-              key={o.id}
-              href={`/order/${o.id}`}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-card transition hover:bg-muted/40"
-            >
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl brand-gradient font-display text-lg font-extrabold text-white">
-                {o.tokenNumber}
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-bold">{o.orderNumber}</p>
-                <p className="text-xs text-muted-foreground">
-                  {o.items.length} item{o.items.length > 1 ? 's' : ''} · {formatINR(o.total)}
-                </p>
-                <span className="mt-1 inline-block rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">
-                  {ORDER_STATUS_LABEL[o.status]}
-                </span>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </Link>
-          ))
+          <>
+            {active.length > 0 && (
+              <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                Active
+              </p>
+            )}
+            {orders.map((o) => {
+              const live = !['COLLECTED', 'CANCELLED'].includes(o.status);
+              return (
+                <Link
+                  key={o.id}
+                  href={`/order/${o.id}`}
+                  className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-soft transition active:scale-[0.99] hover:shadow-card"
+                >
+                  <div
+                    className={cn(
+                      'grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-xl font-extrabold tnum',
+                      live ? 'bg-primary text-primary-foreground shadow-btn' : 'bg-secondary text-foreground',
+                    )}
+                  >
+                    {o.tokenNumber}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold">{o.orderNumber}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {o.items.length} item{o.items.length > 1 ? 's' : ''} · {formatINR(o.total)}
+                    </p>
+                    <span
+                      className={cn(
+                        'mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold',
+                        STATUS_STYLE[o.status],
+                      )}
+                    >
+                      {ORDER_STATUS_LABEL[o.status]}
+                    </span>
+                  </div>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+                </Link>
+              );
+            })}
+          </>
         ) : (
-          <div className="flex flex-col items-center gap-3 py-20 text-center">
+          <div className="flex flex-col items-center gap-3 py-24 text-center">
             <span className="text-5xl">🧾</span>
-            <p className="font-semibold">No orders yet</p>
-            <Link href="/"><Button>Start ordering</Button></Link>
+            <p className="font-bold">No orders yet</p>
+            <p className="text-sm text-muted-foreground">Your orders will show up here.</p>
+            <Link href="/">
+              <Button className="mt-1">Start ordering</Button>
+            </Link>
           </div>
         )}
       </main>
+
+      <BottomNav />
     </div>
   );
 }

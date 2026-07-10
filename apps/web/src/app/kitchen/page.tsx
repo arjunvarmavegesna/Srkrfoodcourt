@@ -152,7 +152,7 @@ export default function KitchenPage() {
       {/* top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-950/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl brand-gradient text-lg">🍔</span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-lg">🍔</span>
           <div className="leading-tight">
             <h1 className="font-display text-lg font-extrabold">Kitchen Display</h1>
             <p className="flex items-center gap-1.5 text-xs text-zinc-400">

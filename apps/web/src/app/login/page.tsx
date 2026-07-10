@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Loader2, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Phone, ShieldCheck } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -65,22 +65,22 @@ function LoginInner() {
   };
 
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4">
-      {/* ambient blobs */}
-      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-primary/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-accent/30 blur-3xl" />
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden px-5">
+      {/* one restrained warm glow */}
+      <div className="pointer-events-none absolute -top-32 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-sm rounded-3xl border border-border bg-card/90 p-6 shadow-card backdrop-blur-xl"
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="relative w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-card"
       >
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl brand-gradient text-2xl shadow-glow">
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-primary text-2xl shadow-btn">
             🍔
           </div>
-          <h1 className="font-display text-2xl font-extrabold">SRKR Food Court</h1>
-          <p className="text-sm text-muted-foreground">Good Food. Great Mood.</p>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">SRKR Food Court</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">Good Food. Great Mood.</p>
         </div>
 
         <AnimatePresence mode="wait">
@@ -90,12 +90,13 @@ function LoginInner() {
               initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.25 }}
               className="space-y-4"
             >
               <div>
                 <label className="mb-1.5 block text-sm font-semibold">Mobile number</label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 flex -translate-y-1/2 items-center gap-1 text-sm font-medium text-muted-foreground">
+                  <span className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 items-center gap-1 text-sm font-semibold text-muted-foreground">
                     <Phone className="h-4 w-4" /> +91
                   </span>
                   <Input
@@ -106,20 +107,16 @@ function LoginInner() {
                     maxLength={10}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     onKeyDown={(e) => e.key === 'Enter' && sendOtp()}
-                    className="pl-[4.5rem]"
+                    className="pl-[4.75rem] text-base font-semibold tracking-wide"
                     autoFocus
                   />
                 </div>
               </div>
-              <Button onClick={sendOtp} disabled={requestOtp.isPending} className="w-full" size="lg">
-                {requestOtp.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>Send OTP <ArrowRight className="h-4 w-4" /></>
-                )}
+              <Button onClick={sendOtp} loading={requestOtp.isPending} className="w-full" size="lg">
+                Send OTP <ArrowRight className="h-4 w-4" />
               </Button>
               <p className="text-center text-xs text-muted-foreground">
-                We&apos;ll send a one-time code to your WhatsApp.
+                We’ll send a one-time code to your WhatsApp.
               </p>
             </motion.div>
           ) : (
@@ -128,24 +125,34 @@ function LoginInner() {
               initial={{ opacity: 0, x: 16 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.25 }}
               className="space-y-4"
             >
               <div className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-veg" />
+                <ShieldCheck className="h-4 w-4 text-success" />
                 Code sent to +91 {phone}
               </div>
               <OtpInput value={code} onChange={setCode} autoFocus />
-              <Button onClick={verify} disabled={verifyOtp.isPending || code.length < 4} className="w-full" size="lg">
-                {verifyOtp.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Verify & Continue'}
+              <Button
+                onClick={verify}
+                loading={verifyOtp.isPending}
+                disabled={code.length < 4}
+                className="w-full"
+                size="lg"
+              >
+                Verify & Continue
               </Button>
               <div className="flex items-center justify-between text-xs">
-                <button onClick={() => setStep('phone')} className="font-semibold text-muted-foreground hover:text-foreground">
+                <button
+                  onClick={() => setStep('phone')}
+                  className="font-bold text-muted-foreground hover:text-foreground"
+                >
                   ← Change number
                 </button>
                 <button
                   onClick={sendOtp}
                   disabled={seconds > 0}
-                  className="font-semibold text-primary disabled:text-muted-foreground"
+                  className="font-bold text-primary disabled:text-muted-foreground"
                 >
                   {seconds > 0 ? `Resend in ${seconds}s` : 'Resend OTP'}
                 </button>

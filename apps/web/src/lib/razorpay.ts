@@ -42,7 +42,7 @@ export async function openRazorpay(
       description: `Order ${order.orderNumber}`,
       order_id: order.razorpayOrderId,
       prefill: { name: prefill.name, contact: prefill.contact },
-      theme: { color: '#f4511e' },
+      theme: { color: '#FF6B00' },
       handler: (res: RazorpayHandlerResponse) => resolve(res),
       modal: { ondismiss: () => reject(new Error('Payment cancelled')) },
     });

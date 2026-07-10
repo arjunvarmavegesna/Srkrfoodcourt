@@ -53,8 +53,8 @@ export function OtpInput({ length = 6, value, onChange, autoFocus }: Props) {
             }
           }}
           className={cn(
-            'h-14 w-full rounded-xl border border-input bg-card text-center text-xl font-bold shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            value[i] && 'border-primary',
+            'tnum h-14 w-full rounded-xl border bg-card text-center text-xl font-extrabold shadow-xs outline-none transition-all duration-200 focus-visible:border-primary focus-visible:shadow-focus',
+            value[i] ? 'border-primary bg-primary/[0.04] text-foreground' : 'border-input',
           )}
         />
       ))}
