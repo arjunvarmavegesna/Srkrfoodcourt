@@ -67,7 +67,23 @@ export const WS_EVENTS = {
   ORDER_UPDATED: 'order:updated',
   /** server → client (kitchen): a new order arrived */
   ORDER_CREATED: 'order:created',
+  /** server → client (kitchen/admin): a payment failed */
+  PAYMENT_FAILED: 'payment:failed',
 } as const;
+
+export interface PaymentFailedEvent {
+  orderId: string;
+  orderNumber: string;
+  reason: string;
+}
+
+export interface SessionInfo {
+  id: string;
+  userAgent: string | null;
+  ip: string | null;
+  current: boolean;
+  createdAt: string;
+}
 
 /** Indian mobile number, optionally +91 prefixed. */
 export const PHONE_REGEX = /^(\+91)?[6-9]\d{9}$/;

@@ -7,6 +7,8 @@ import { LogOut, Moon, Sun } from 'lucide-react';
 import type { Role } from '@srkr/shared';
 import { navForRole, ROLE_LABEL } from '@/lib/nav';
 import { LogoMark } from './logo';
+import { NotificationsBridge } from './notifications-bridge';
+import { NotificationsBell } from './notifications-bell';
 import { useAuthStore } from '@/store/auth';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -26,6 +28,7 @@ export function AppShell({ role, children }: { role: Role; children: React.React
 
   return (
     <div className="flex min-h-dvh bg-background">
+      <NotificationsBridge role={role} />
       {/* Sidebar (desktop) */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface md:flex">
         <div className="flex h-16 items-center gap-2.5 px-5">
@@ -75,6 +78,7 @@ export function AppShell({ role, children }: { role: Role; children: React.React
             </div>
           </div>
           <div className="flex gap-2">
+            <NotificationsBell />
             <button
               onClick={toggle}
               className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-border text-[13px] font-semibold text-muted-foreground transition hover:bg-muted"
@@ -104,6 +108,7 @@ export function AppShell({ role, children }: { role: Role; children: React.React
             <span className="text-sm font-extrabold">SRKR Admin</span>
           </div>
           <div className="flex items-center gap-1.5">
+            <NotificationsBell />
             <button onClick={toggle} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground">
               {theme === 'dark' ? <Sun className="h-[1.1rem] w-[1.1rem]" /> : <Moon className="h-[1.1rem] w-[1.1rem]" />}
             </button>

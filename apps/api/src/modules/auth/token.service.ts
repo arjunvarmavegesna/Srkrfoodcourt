@@ -63,6 +63,30 @@ export class TokenService {
       .catch(() => undefined);
   }
 
+  /** Active (unrevoked, unexpired) sessions for a user. */
+  async listSessions(userId: string) {
+    const rows = await this.prisma.refreshToken.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      userAgent: r.userAgent,
+      ip: r.ip,
+      current: false,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  /** Sign out everywhere — revoke all of a user's active sessions. */
+  async revokeAll(userId: string): Promise<{ revoked: number }> {
+    const res = await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return { revoked: res.count };
+  }
+
   private async signAccess(user: Pick<User, 'id' | 'phone' | 'role'>): Promise<string> {
     const payload: JwtPayload = { sub: user.id, phone: user.phone, role: user.role };
     return this.jwt.signAsync(payload, {

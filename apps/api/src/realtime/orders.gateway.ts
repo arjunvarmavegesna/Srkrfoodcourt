@@ -8,7 +8,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-import { WS_EVENTS, type OrderUpdate } from '@srkr/shared';
+import { WS_EVENTS, type OrderUpdate, type PaymentFailedEvent } from '@srkr/shared';
 
 const orderRoom = (orderId: string) => `order:${orderId}`;
 const KITCHEN_ROOM = 'kitchen';
@@ -49,5 +49,10 @@ export class OrdersGateway implements OnGatewayConnection {
   /** Called when a new (paid) order should appear on the kitchen display. */
   emitOrderCreated(update: OrderUpdate): void {
     this.server.to(KITCHEN_ROOM).emit(WS_EVENTS.ORDER_CREATED, update);
+  }
+
+  /** Alert staff that a payment failed. */
+  emitPaymentFailed(payload: PaymentFailedEvent): void {
+    this.server.to(KITCHEN_ROOM).emit(WS_EVENTS.PAYMENT_FAILED, payload);
   }
 }

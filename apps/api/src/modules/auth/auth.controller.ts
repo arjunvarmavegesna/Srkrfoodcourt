@@ -52,6 +52,22 @@ export class AuthController {
     return this.auth.me(user.sub);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get('sessions')
+  @ApiOperation({ summary: 'List my active sessions' })
+  sessions(@CurrentUser() user: AuthUser) {
+    return this.auth.listSessions(user.sub);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('sessions/revoke-all')
+  @ApiOperation({ summary: 'Sign out of all devices' })
+  revokeAll(@CurrentUser() user: AuthUser) {
+    return this.auth.revokeAllSessions(user.sub);
+  }
+
   private ctx(req: Request) {
     return { userAgent: req.headers['user-agent'], ip: req.ip };
   }

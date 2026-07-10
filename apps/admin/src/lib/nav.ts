@@ -5,6 +5,7 @@ import {
   ListOrdered,
   PackageCheck,
   ScanLine,
+  Settings,
   ShieldCheck,
   Tag,
   Users,
@@ -30,6 +31,7 @@ export const NAV: NavItem[] = [
   { href: '/pickup', label: 'Pickup Verify', icon: ScanLine, roles: ['CASHIER', 'ADMIN', 'SUPER_ADMIN'] },
   { href: '/ready', label: 'Ready Orders', icon: PackageCheck, roles: ['CASHIER', 'ADMIN', 'SUPER_ADMIN'] },
   { href: '/kitchen', label: 'Kitchen', icon: ChefHat, roles: ['KITCHEN_STAFF', 'ADMIN', 'SUPER_ADMIN'] },
+  { href: '/settings', label: 'Settings', icon: Settings, roles: ['SUPER_ADMIN', 'ADMIN', 'KITCHEN_STAFF', 'CASHIER'] },
 ];
 
 export function navForRole(role: Role): NavItem[] {

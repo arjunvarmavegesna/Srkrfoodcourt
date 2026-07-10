@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import type { RazorpayOrder, VerifyPaymentInput } from '@srkr/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { OrdersService } from '../orders/orders.service';
+import { OrdersGateway } from '../../realtime/orders.gateway';
 import { RazorpayService } from './razorpay.service';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly razorpay: RazorpayService,
     private readonly orders: OrdersService,
+    private readonly gateway: OrdersGateway,
   ) {}
 
   /** Step 1 — create a Razorpay order for an existing (pending) app order. */
@@ -58,6 +60,11 @@ export class PaymentsService {
       await this.prisma.payment.update({
         where: { orderId: order.id },
         data: { status: 'FAILED', failureReason: 'Signature verification failed' },
+      });
+      this.gateway.emitPaymentFailed({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        reason: 'Signature verification failed',
       });
       throw new BadRequestException('Payment verification failed');
     }

@@ -5,6 +5,7 @@ import type {
   AuditEntry,
   AuthResult,
   Category,
+  SessionInfo,
   Coupon,
   CreateCategoryInput,
   CreateCouponInput,
@@ -48,6 +49,13 @@ export function useRequestOtp() {
         body: { phone },
       }),
   });
+}
+
+export function useSessions() {
+  return useQuery({ queryKey: ['sessions'], queryFn: () => api<SessionInfo[]>('/auth/sessions') });
+}
+export function useRevokeAllSessions() {
+  return useMutation({ mutationFn: () => api<{ revoked: number }>('/auth/sessions/revoke-all', { method: 'POST' }) });
 }
 
 export function useVerifyOtp() {
