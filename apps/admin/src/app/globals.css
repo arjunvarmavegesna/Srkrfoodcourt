@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light theme — clean, Stripe/Vercel-like */
+  :root {
+    --background: 220 20% 97%;
+    --surface: 0 0% 100%;
+    --elevated: 0 0% 100%;
+    --foreground: 222 39% 11%;
+
+    --primary: 25 100% 50%;
+    --primary-foreground: 0 0% 100%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+
+    --success: 142 71% 42%;
+    --warning: 38 92% 50%;
+    --danger: 0 84% 60%;
+
+    --border: 220 13% 90%;
+    --input: 220 13% 88%;
+    --ring: 25 100% 50%;
+  }
+
+  /* Dark theme — Linear-like graphite */
+  .dark {
+    --background: 224 18% 8%;
+    --surface: 224 16% 11%;
+    --elevated: 224 15% 14%;
+    --foreground: 210 20% 96%;
+
+    --primary: 25 100% 53%;
+    --primary-foreground: 0 0% 100%;
+
+    --muted: 224 14% 16%;
+    --muted-foreground: 220 12% 62%;
+
+    --success: 142 64% 48%;
+    --warning: 38 92% 55%;
+    --danger: 0 84% 63%;
+
+    --border: 224 14% 19%;
+    --input: 224 14% 22%;
+    --ring: 25 100% 53%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .skeleton {
+    @apply relative overflow-hidden bg-muted;
+  }
+  .skeleton::after {
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    content: '';
+    background-image: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.5), transparent);
+  }
+  .dark .skeleton::after {
+    background-image: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.05), transparent);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
