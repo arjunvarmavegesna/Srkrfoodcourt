@@ -13,6 +13,7 @@ const nextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'cdn.srkrfoodcourt.com' },
+      { protocol: 'https', hostname: 'api.srkrfoodcourt.com' },
     ],
   },
   experimental: {

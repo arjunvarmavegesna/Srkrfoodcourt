@@ -1,4 +1,12 @@
-import { ChefHat, LayoutDashboard, ListOrdered, PackageCheck, ScanLine } from 'lucide-react';
+import {
+  ChefHat,
+  FolderTree,
+  LayoutDashboard,
+  ListOrdered,
+  PackageCheck,
+  ScanLine,
+  UtensilsCrossed,
+} from 'lucide-react';
 import type { Role } from '@srkr/shared';
 
 export interface NavItem {
@@ -11,6 +19,8 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { href: '/', label: 'Overview', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'ADMIN'] },
   { href: '/orders', label: 'Orders', icon: ListOrdered, roles: ['SUPER_ADMIN', 'ADMIN'] },
+  { href: '/products', label: 'Products', icon: UtensilsCrossed, roles: ['SUPER_ADMIN', 'ADMIN'] },
+  { href: '/categories', label: 'Categories', icon: FolderTree, roles: ['SUPER_ADMIN', 'ADMIN'] },
   { href: '/pickup', label: 'Pickup Verify', icon: ScanLine, roles: ['CASHIER', 'ADMIN', 'SUPER_ADMIN'] },
   { href: '/ready', label: 'Ready Orders', icon: PackageCheck, roles: ['CASHIER', 'ADMIN', 'SUPER_ADMIN'] },
   { href: '/kitchen', label: 'Kitchen', icon: ChefHat, roles: ['KITCHEN_STAFF', 'ADMIN', 'SUPER_ADMIN'] },

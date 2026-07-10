@@ -48,3 +48,36 @@ export const productQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(60).default(20),
 });
 export type ProductQuery = z.infer<typeof productQuerySchema>;
+
+// ──────────── admin CRUD inputs ────────────
+
+export const createProductSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  categoryId: z.string().min(1, 'Pick a category'),
+  price: z.number().int().nonnegative(), // paise
+  description: z.string().max(500).nullish(),
+  ingredients: z.array(z.string().trim().min(1)).max(30).optional(),
+  imageUrl: z.string().url().nullish(),
+  foodType: z.enum(FOOD_TYPES).default('VEG'),
+  prepTimeMins: z.number().int().min(1).max(180).default(10),
+  isAvailable: z.boolean().default(true),
+  isPopular: z.boolean().default(false),
+  isTrending: z.boolean().default(false),
+  isSpecialToday: z.boolean().default(false),
+});
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+
+export const updateProductSchema = createProductSchema.partial();
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+export const createCategorySchema = z.object({
+  name: z.string().trim().min(2).max(40),
+  emoji: z.string().trim().max(8).nullish(),
+  imageUrl: z.string().url().nullish(),
+  sortOrder: z.number().int().default(0),
+  isActive: z.boolean().default(true),
+});
+export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
+
+export const updateCategorySchema = createCategorySchema.partial();
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;

@@ -1,8 +1,24 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AuthResult, ManageOrdersQuery, Order, OrderStatus, Paginated } from '@srkr/shared';
+import type {
+  AuthResult,
+  Category,
+  CreateCategoryInput,
+  CreateProductInput,
+  ManageOrdersQuery,
+  Order,
+  OrderStatus,
+  Paginated,
+  Product,
+  UpdateCategoryInput,
+  UpdateProductInput,
+} from '@srkr/shared';
 import { api } from './api';
+import { env } from './config';
+import { useAuthStore } from '@/store/auth';
+
+export type AdminCategory = Category & { productCount: number };
 
 function toQuery(params: Record<string, unknown>): string {
   const sp = new URLSearchParams();
@@ -108,6 +124,74 @@ export function useManageOrder(id: string | null) {
     queryFn: () => api<Order>(`/orders/manage/${id}`),
     enabled: !!id,
   });
+}
+
+// ---------- catalog admin (manager+) ----------
+export function useAdminCategories() {
+  return useQuery({ queryKey: ['admin-categories'], queryFn: () => api<AdminCategory[]>('/admin/categories') });
+}
+
+export function useAdminProducts(params: { q?: string; categorySlug?: string; page?: number; limit?: number }) {
+  return useQuery({
+    queryKey: ['admin-products', params],
+    queryFn: () => api<Paginated<Product>>(`/admin/products${toQuery(params)}`),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useSaveProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: string; data: CreateProductInput | UpdateProductInput }) =>
+      id
+        ? api<Product>(`/admin/products/${id}`, { method: 'PATCH', body: data })
+        : api<Product>('/admin/products', { method: 'POST', body: data }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+    },
+  });
+}
+
+export function useDeleteProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/admin/products/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-products'] }),
+  });
+}
+
+export function useSaveCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: string; data: CreateCategoryInput | UpdateCategoryInput }) =>
+      id
+        ? api<Category>(`/admin/categories/${id}`, { method: 'PATCH', body: data })
+        : api<Category>('/admin/categories', { method: 'POST', body: data }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+  });
+}
+
+export function useDeleteCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/admin/categories/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-categories'] }),
+  });
+}
+
+/** Multipart upload — can't use the JSON api() helper. */
+export async function uploadImage(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append('file', file);
+  const token = useAuthStore.getState().accessToken;
+  const res = await fetch(`${env.apiUrl}/admin/upload`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: fd,
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.message ?? 'Upload failed');
+  return (await res.json()).url as string;
 }
 
 // ---------- kitchen queue (staff) ----------
