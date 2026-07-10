@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useOrder } from '@/lib/queries';
 import { getSocket } from '@/lib/socket';
+import { cn } from '@/lib/utils';
 
 function fireConfetti() {
   const end = Date.now() + 900;
@@ -146,6 +147,36 @@ export default function OrderPage() {
       </section>
 
       <main className="container -mt-6 space-y-4">
+        {order.pickupOtp && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={cn(
+              'flex items-center justify-between gap-3 rounded-3xl border bg-card p-5 shadow-card',
+              ready ? 'border-primary ring-2 ring-primary/15' : 'border-border',
+            )}
+          >
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                Pickup code
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {ready ? 'Show this at the counter now' : 'Show this at the counter to collect'}
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-1.5">
+              {order.pickupOtp.split('').map((d, i) => (
+                <span
+                  key={i}
+                  className="grid h-12 w-9 place-items-center rounded-xl bg-secondary font-display text-2xl font-extrabold text-foreground tnum"
+                >
+                  {d}
+                </span>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
         {ready && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}

@@ -9,6 +9,7 @@ import { PHONE_REGEX } from '@srkr/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OtpInput } from '@/components/otp-input';
+import { LogoMark } from '@/components/logo';
 import { useRequestOtp, useVerifyOtp } from '@/lib/queries';
 import { ApiError } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
@@ -44,8 +45,10 @@ function LoginInner() {
       const res = await requestOtp.mutateAsync(phone);
       setStep('otp');
       setSeconds(30);
-      if (res.devCode) toast.info(`Dev OTP: ${res.devCode}`, { duration: 8000 });
-      else toast.success('OTP sent on WhatsApp');
+      if (res.devCode) {
+        setCode(res.devCode);
+        toast.info(`OTP: ${res.devCode}`, { duration: 8000 });
+      } else toast.success('OTP sent on WhatsApp');
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Failed to send OTP');
     }
@@ -76,8 +79,8 @@ function LoginInner() {
         className="relative w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-card"
       >
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-primary text-2xl shadow-btn">
-            🍔
+          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-btn">
+            <LogoMark className="h-3/5 w-3/5" />
           </div>
           <h1 className="font-display text-2xl font-extrabold tracking-tight">SRKR Food Court</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">Good Food. Great Mood.</p>

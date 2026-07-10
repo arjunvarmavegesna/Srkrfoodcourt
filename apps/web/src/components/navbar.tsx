@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Bell, MapPin } from 'lucide-react';
+import { LogoMark } from './logo';
 
 /** Slim brand bar. Primary navigation lives in the bottom tab bar. */
 export function Navbar() {
@@ -9,7 +10,9 @@ export function Navbar() {
     <header className="sticky top-0 z-30 glass">
       <div className="container flex h-14 items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-lg shadow-btn">🍔</span>
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-btn">
+            <LogoMark className="h-3/5 w-3/5" />
+          </span>
           <div className="leading-none">
             <p className="font-display text-[15px] font-extrabold tracking-tight">SRKR Food Court</p>
             <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">

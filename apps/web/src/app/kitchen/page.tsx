@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { WS_EVENTS, type Order, type OrderStatus } from '@srkr/shared';
 import { KitchenOrderCard } from '@/components/kitchen/kitchen-order-card';
+import { LogoMark } from '@/components/logo';
 import { useAdvanceStatus, useKitchenQueue } from '@/lib/queries';
 import { ensureAudio, playNewOrderChime } from '@/lib/kitchen-sound';
 import { getSocket } from '@/lib/socket';
@@ -152,7 +153,9 @@ export default function KitchenPage() {
       {/* top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-950/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-lg">🍔</span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <LogoMark className="h-3/5 w-3/5" />
+          </span>
           <div className="leading-tight">
             <h1 className="font-display text-lg font-extrabold">Kitchen Display</h1>
             <p className="flex items-center gap-1.5 text-xs text-zinc-400">
