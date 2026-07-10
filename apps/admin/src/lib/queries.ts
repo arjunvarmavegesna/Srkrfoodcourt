@@ -2,17 +2,26 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  AuditEntry,
   AuthResult,
   Category,
+  Coupon,
   CreateCategoryInput,
+  CreateCouponInput,
   CreateProductInput,
+  CreateStaffInput,
+  CustomerDetail,
+  CustomerRow,
   ManageOrdersQuery,
   Order,
   OrderStatus,
   Paginated,
   Product,
+  StaffMember,
   UpdateCategoryInput,
+  UpdateCouponInput,
   UpdateProductInput,
+  UpdateStaffInput,
 } from '@srkr/shared';
 import { api } from './api';
 import { env } from './config';
@@ -192,6 +201,81 @@ export async function uploadImage(file: File): Promise<string> {
   });
   if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.message ?? 'Upload failed');
   return (await res.json()).url as string;
+}
+
+// ---------- coupons (manager+) ----------
+export function useCoupons() {
+  return useQuery({ queryKey: ['coupons'], queryFn: () => api<Coupon[]>('/admin/coupons') });
+}
+export function useSaveCoupon() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: string; data: CreateCouponInput | UpdateCouponInput }) =>
+      id
+        ? api<Coupon>(`/admin/coupons/${id}`, { method: 'PATCH', body: data })
+        : api<Coupon>('/admin/coupons', { method: 'POST', body: data }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['coupons'] }),
+  });
+}
+export function useDeleteCoupon() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/admin/coupons/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['coupons'] }),
+  });
+}
+
+// ---------- staff (super admin) ----------
+export function useStaff() {
+  return useQuery({ queryKey: ['staff'], queryFn: () => api<StaffMember[]>('/admin/staff') });
+}
+export function useSaveStaff() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateStaffInput) => api<StaffMember>('/admin/staff', { method: 'POST', body: data }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['staff'] }),
+  });
+}
+export function useUpdateStaff() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateStaffInput }) =>
+      api<StaffMember>(`/admin/staff/${id}`, { method: 'PATCH', body: data }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['staff'] });
+      qc.invalidateQueries({ queryKey: ['activity'] });
+    },
+  });
+}
+export function useActivity() {
+  return useQuery({ queryKey: ['activity'], queryFn: () => api<AuditEntry[]>('/admin/activity?limit=40') });
+}
+
+// ---------- customers (manager+) ----------
+export function useCustomers(params: { q?: string; page?: number }) {
+  return useQuery({
+    queryKey: ['customers', params],
+    queryFn: () => api<Paginated<CustomerRow>>(`/admin/customers${toQuery(params)}`),
+    placeholderData: (prev) => prev,
+  });
+}
+export function useCustomer(id: string | null) {
+  return useQuery({
+    queryKey: ['customer', id],
+    queryFn: () => api<CustomerDetail>(`/admin/customers/${id}`),
+    enabled: !!id,
+  });
+}
+export function useBlockCustomer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isBlocked }: { id: string; isBlocked: boolean }) =>
+      api(`/admin/customers/${id}`, { method: 'PATCH', body: { isBlocked } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['customers'] });
+      qc.invalidateQueries({ queryKey: ['customer'] });
+    },
+  });
 }
 
 // ---------- kitchen queue (staff) ----------

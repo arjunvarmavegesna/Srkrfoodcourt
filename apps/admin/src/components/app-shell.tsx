@@ -115,15 +115,15 @@ export function AppShell({ role, children }: { role: Role; children: React.React
 
         <main className="flex-1">{children}</main>
 
-        {/* Mobile bottom nav */}
-        <nav className="sticky bottom-0 z-30 flex items-stretch justify-around border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {/* Mobile bottom nav (scrolls horizontally when there are many items) */}
+        <nav className="no-scrollbar sticky bottom-0 z-30 flex items-stretch overflow-x-auto border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
           {items.map(({ href, label, icon: Icon }) => {
             const active = href === '/' ? pathname === '/' : pathname.startsWith(href);
             return (
               <Link
                 key={href}
                 href={href}
-                className="flex flex-1 flex-col items-center justify-center gap-0.5 py-2"
+                className="flex min-w-[4.75rem] shrink-0 flex-col items-center justify-center gap-0.5 py-2"
               >
                 <Icon className={cn('h-[1.3rem] w-[1.3rem]', active ? 'text-primary' : 'text-muted-foreground')} />
                 <span className={cn('text-[10px] font-bold', active ? 'text-primary' : 'text-muted-foreground')}>

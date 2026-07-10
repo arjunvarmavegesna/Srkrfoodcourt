@@ -16,6 +16,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { CouponsModule } from './modules/coupons/coupons.module';
 import { HealthController } from './modules/health/health.controller';
 
 @Module({
@@ -36,6 +37,7 @@ import { HealthController } from './modules/health/health.controller';
     OrdersModule,
     PaymentsModule,
     AnalyticsModule,
+    CouponsModule,
   ],
   controllers: [HealthController],
   providers: [
