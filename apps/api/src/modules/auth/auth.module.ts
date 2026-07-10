@@ -12,7 +12,7 @@ import { ConsoleOtpProvider } from './otp/console-otp.provider';
 import { WhatsappOtpProvider } from './otp/whatsapp-otp.provider';
 
 @Module({
-  imports: [UsersModule, JwtModule.register({})],
+  imports: [UsersModule, JwtModule.register({ global: true })],
   controllers: [AuthController],
   providers: [
     AuthService,
