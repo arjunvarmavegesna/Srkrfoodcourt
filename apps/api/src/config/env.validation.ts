@@ -18,6 +18,10 @@ export const envSchema = z.object({
   OTP_TTL_SECONDS: z.coerce.number().default(300),
   OTP_LENGTH: z.coerce.number().min(4).max(6).default(6),
   OTP_PROVIDER: z.enum(['console', 'whatsapp']).default('console'),
+  // TEMPORARY: when 'true', the OTP is returned in the request response (shown on
+  // the login screen) so users can sign in without WhatsApp delivery. Remove once
+  // real WhatsApp OTP is wired.
+  OTP_EXPOSE_CODE: z.string().optional(),
   THINKAI_WHATSAPP_API_URL: z.string().optional(),
   THINKAI_WHATSAPP_API_KEY: z.string().optional(),
   THINKAI_WHATSAPP_SENDER: z.string().default('SRKRFC'),
@@ -25,6 +29,8 @@ export const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  // TEMPORARY: when 'true', payments auto-succeed (no real Razorpay charge).
+  PAYMENTS_BYPASS: z.string().optional(),
 
   R2_PUBLIC_BASE_URL: z.string().optional(),
 });

@@ -1,7 +1,21 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomInt } from 'node:crypto';
 import type { OrderStatus, Prisma } from '@prisma/client';
-import type { CreateOrderInput } from '@srkr/shared';
+import {
+  PICKUP_LOCK_SECONDS,
+  PICKUP_MAX_ATTEMPTS,
+  PICKUP_OTP_LENGTH,
+  type CreateOrderInput,
+} from '@srkr/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { CacheService } from '../../common/cache/cache.service';
 import { OrdersGateway } from '../../realtime/orders.gateway';
 import { computeDiscount, computeTotals } from './pricing';
 import { serializeOrder, toOrderUpdate } from './orders.serializer';
@@ -21,6 +35,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: OrdersGateway,
+    private readonly cache: CacheService,
   ) {}
 
   async create(userId: string, dto: CreateOrderInput) {
@@ -61,6 +76,7 @@ export class OrdersService {
         data: {
           orderNumber: this.orderNumber(tokenNumber),
           tokenNumber,
+          pickupOtp: this.generatePickupOtp(),
           status: 'RECEIVED',
           customerName: dto.customerName,
           subtotal,
@@ -77,7 +93,7 @@ export class OrdersService {
       });
     });
 
-    return serializeOrder(order);
+    return serializeOrder(order, { includePickupOtp: true });
   }
 
   /** Live kitchen queue — paid orders still in an active state, oldest first (FIFO). */
@@ -90,7 +106,7 @@ export class OrdersService {
       orderBy: { createdAt: 'asc' },
       include: { items: true, payment: true },
     });
-    return orders.map(serializeOrder);
+    return orders.map((o) => serializeOrder(o));
   }
 
   async listForUser(userId: string) {
@@ -99,12 +115,126 @@ export class OrdersService {
       orderBy: { createdAt: 'desc' },
       include: { items: true, payment: true },
     });
-    return orders.map(serializeOrder);
+    return orders.map((o) => serializeOrder(o, { includePickupOtp: true }));
   }
 
   async getForUser(userId: string, orderId: string) {
     const order = await this.loadFull(orderId);
     if (order.userId !== userId) throw new ForbiddenException('Not your order');
+    return serializeOrder(order, { includePickupOtp: true });
+  }
+
+  /** Admin orders table — filter / search / sort / paginate. Never leaks pickupOtp. */
+  async listForAdmin(query: {
+    status?: string;
+    payment?: string;
+    q?: string;
+    sort?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+
+    const where: Prisma.OrderWhereInput = {};
+    if (query.status && query.status !== 'all') where.status = query.status as OrderStatus;
+    if (query.payment && query.payment !== 'all') {
+      where.payment = { is: { status: query.payment as Prisma.PaymentWhereInput['status'] } };
+    }
+    if (query.q) {
+      const q = query.q.trim();
+      const or: Prisma.OrderWhereInput[] = [
+        { orderNumber: { contains: q, mode: 'insensitive' } },
+        { customerName: { contains: q, mode: 'insensitive' } },
+      ];
+      if (/^\d+$/.test(q)) or.push({ tokenNumber: Number(q) });
+      where.OR = or;
+    }
+
+    const orderBy: Prisma.OrderOrderByWithRelationInput =
+      query.sort === 'oldest'
+        ? { createdAt: 'asc' }
+        : query.sort === 'amount_high'
+          ? { total: 'desc' }
+          : query.sort === 'amount_low'
+            ? { total: 'asc' }
+            : { createdAt: 'desc' };
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.order.count({ where }),
+      this.prisma.order.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+        include: { items: true, payment: true },
+      }),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    return {
+      data: rows.map((o) => serializeOrder(o)),
+      meta: { page, limit, total, totalPages, hasNext: page < totalPages },
+    };
+  }
+
+  /** Admin single-order view (staff can see any order; no pickupOtp). */
+  async getForAdmin(orderId: string) {
+    const order = await this.loadFull(orderId);
+    return serializeOrder(order);
+  }
+
+  /** Billing-clerk pickup queue — orders that are READY and paid (no OTP leaked). */
+  async readyForPickup() {
+    const orders = await this.prisma.order.findMany({
+      where: { status: 'READY', payment: { is: { status: 'PAID' } } },
+      orderBy: { readyAt: 'asc' },
+      include: { items: true, payment: true },
+    });
+    return orders.map((o) => serializeOrder(o));
+  }
+
+  /**
+   * Verify a pickup code entered by a billing clerk. Does NOT complete the order —
+   * the clerk confirms the details, then advances it to COLLECTED separately.
+   * Locks the clerk out after too many failed attempts, and audit-logs every try.
+   */
+  async verifyPickup(clerkId: string, otp: string) {
+    const lockKey = `pickup:lock:${clerkId}`;
+    const failKey = `pickup:fail:${clerkId}`;
+
+    if (await this.cache.get(lockKey)) {
+      throw new HttpException(
+        `Too many incorrect attempts. Try again in ${PICKUP_LOCK_SECONDS / 60} minutes.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const order = await this.prisma.order.findFirst({
+      where: { pickupOtp: otp, status: 'READY', payment: { is: { status: 'PAID' } } },
+      include: { items: true, payment: true },
+    });
+
+    if (!order) {
+      const fails = await this.cache.incrWithTtl(failKey, PICKUP_LOCK_SECONDS);
+      const remaining = Math.max(0, PICKUP_MAX_ATTEMPTS - fails);
+      if (fails >= PICKUP_MAX_ATTEMPTS) {
+        await this.cache.set(lockKey, '1', PICKUP_LOCK_SECONDS);
+        await this.cache.del(failKey);
+      }
+      await this.audit(clerkId, 'PICKUP_VERIFY_FAIL', 'Order', null, { otpLen: otp.length, fails });
+      throw new HttpException(
+        remaining > 0
+          ? `Invalid pickup code. ${remaining} attempt${remaining === 1 ? '' : 's'} left.`
+          : `Too many incorrect attempts. Locked for ${PICKUP_LOCK_SECONDS / 60} minutes.`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    await this.cache.del(failKey);
+    await this.audit(clerkId, 'PICKUP_VERIFY_SUCCESS', 'Order', order.id, {
+      tokenNumber: order.tokenNumber,
+    });
     return serializeOrder(order);
   }
 
@@ -155,6 +285,23 @@ export class OrdersService {
     start.setHours(0, 0, 0, 0);
     const count = await tx.order.count({ where: { createdAt: { gte: start } } });
     return count + 1;
+  }
+
+  private generatePickupOtp(): string {
+    const max = 10 ** PICKUP_OTP_LENGTH;
+    return String(randomInt(0, max)).padStart(PICKUP_OTP_LENGTH, '0');
+  }
+
+  private async audit(
+    actorId: string,
+    action: string,
+    entity: string,
+    entityId: string | null,
+    metadata?: Prisma.InputJsonValue,
+  ): Promise<void> {
+    await this.prisma.auditLog.create({
+      data: { actorId, action, entity, entityId, metadata },
+    });
   }
 
   private orderNumber(token: number): string {

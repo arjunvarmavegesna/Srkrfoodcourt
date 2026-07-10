@@ -52,7 +52,9 @@ export class OtpService {
     await this.provider.send(phone, code);
     this.logger.log(`OTP issued for +91${phone} via ${this.provider.channel}`);
 
-    return this.config.isProd ? {} : { devCode: code };
+    // Expose the code when not in prod, or when the temporary bypass flag is on.
+    const expose = !this.config.isProd || this.config.otp.exposeCode;
+    return expose ? { devCode: code } : {};
   }
 
   /** Verify a submitted code. Throws on mismatch / expiry / too many attempts. */

@@ -16,14 +16,18 @@ export class RazorpayService {
   readonly mock: boolean;
 
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {
-    const { keyId, keySecret } = config.razorpay;
-    if (keyId && keySecret) {
+    const { keyId, keySecret, bypass } = config.razorpay;
+    if (keyId && keySecret && !bypass) {
       this.client = new Razorpay({ key_id: keyId, key_secret: keySecret });
       this.mock = false;
     } else {
       this.client = null;
       this.mock = true;
-      this.logger.warn('Razorpay keys not set — running in MOCK payment mode (dev only)');
+      this.logger.warn(
+        bypass
+          ? 'PAYMENTS_BYPASS is on — payments auto-succeed (no real charge)'
+          : 'Razorpay keys not set — running in MOCK payment mode (dev only)',
+      );
     }
   }
 

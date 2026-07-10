@@ -144,6 +144,8 @@ model Order {
   id            String        @id @default(cuid())
   orderNumber   String        @unique
   tokenNumber   Int
+  // 4-digit code the student shows the billing clerk at pickup (Rapido-style handoff)
+  pickupOtp     String?
   status        OrderStatus   @default(RECEIVED)
   customerName  String
 

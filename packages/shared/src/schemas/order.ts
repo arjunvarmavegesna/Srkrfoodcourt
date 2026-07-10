@@ -42,8 +42,35 @@ export const orderSchema = z.object({
   acceptedAt: z.string().nullable().optional(),
   readyAt: z.string().nullable().optional(),
   collectedAt: z.string().nullable().optional(),
+  /** 4-digit pickup code — only returned to the order owner (never to staff). */
+  pickupOtp: z.string().nullable().optional(),
 });
 export type Order = z.infer<typeof orderSchema>;
+
+/** Billing-clerk pickup verification (student shows the code; clerk enters it). */
+export const verifyPickupSchema = z.object({
+  otp: z.string().regex(/^\d{4}$/, 'Enter the 4-digit pickup code'),
+});
+export type VerifyPickupInput = z.infer<typeof verifyPickupSchema>;
+
+/** Admin orders table — search / filter / sort / paginate. */
+export const ORDER_SORTS = ['newest', 'oldest', 'amount_high', 'amount_low'] as const;
+export type OrderSort = (typeof ORDER_SORTS)[number];
+
+export const manageOrdersQuerySchema = z.object({
+  status: z.string().optional(), // OrderStatus or 'all'
+  payment: z.string().optional(), // PaymentStatus or 'all'
+  q: z.string().trim().optional(),
+  sort: z.enum(ORDER_SORTS).default('newest'),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type ManageOrdersQuery = z.infer<typeof manageOrdersQuerySchema>;
+
+export interface Paginated<T> {
+  data: T[];
+  meta: { page: number; limit: number; total: number; totalPages: number; hasNext: boolean };
+}
 
 /** Payload pushed over Socket.IO when status changes. */
 export const orderUpdateSchema = z.object({

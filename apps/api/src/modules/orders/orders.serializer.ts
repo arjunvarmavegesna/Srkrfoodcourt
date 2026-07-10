@@ -3,11 +3,17 @@ import type { Order as ApiOrder, OrderUpdate } from '@srkr/shared';
 
 type FullOrder = Order & { items: OrderItem[]; payment?: Payment | null };
 
-export function serializeOrder(o: FullOrder): ApiOrder {
+/**
+ * @param opts.includePickupOtp — only pass `true` for the order OWNER.
+ *   Staff-facing responses must NOT leak the pickup code (they verify what the
+ *   student shows them).
+ */
+export function serializeOrder(o: FullOrder, opts?: { includePickupOtp?: boolean }): ApiOrder {
   return {
     id: o.id,
     orderNumber: o.orderNumber,
     tokenNumber: o.tokenNumber,
+    pickupOtp: opts?.includePickupOtp ? o.pickupOtp : undefined,
     status: o.status,
     customerName: o.customerName,
     items: o.items.map((i) => ({

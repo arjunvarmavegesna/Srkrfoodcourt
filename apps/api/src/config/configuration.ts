@@ -26,6 +26,7 @@ export const configuration = (env: NodeJS.ProcessEnv = process.env) => {
       ttl: Number(e.OTP_TTL_SECONDS),
       length: Number(e.OTP_LENGTH),
       provider: e.OTP_PROVIDER,
+      exposeCode: String(e.OTP_EXPOSE_CODE) === 'true',
       whatsapp: {
         url: e.THINKAI_WHATSAPP_API_URL,
         apiKey: e.THINKAI_WHATSAPP_API_KEY,
@@ -36,6 +37,7 @@ export const configuration = (env: NodeJS.ProcessEnv = process.env) => {
       keyId: e.RAZORPAY_KEY_ID,
       keySecret: e.RAZORPAY_KEY_SECRET,
       webhookSecret: e.RAZORPAY_WEBHOOK_SECRET,
+      bypass: String(e.PAYMENTS_BYPASS) === 'true',
     },
   };
 };

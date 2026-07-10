@@ -50,6 +50,13 @@ export type CouponType = (typeof COUPON_TYPES)[number];
 /** GST applied at checkout (5% on prepared food, India). */
 export const GST_RATE = 0.05;
 
+/** Pickup verification (student → billing clerk handoff). */
+export const PICKUP_OTP_LENGTH = 4;
+/** Failed pickup-verify attempts (per clerk) before the counter is locked. */
+export const PICKUP_MAX_ATTEMPTS = 5;
+/** Lockout window in seconds after too many failed attempts. */
+export const PICKUP_LOCK_SECONDS = 120;
+
 /** Socket.IO event names — single source of truth for web + api. */
 export const WS_EVENTS = {
   /** client → server: subscribe to a single order room */
